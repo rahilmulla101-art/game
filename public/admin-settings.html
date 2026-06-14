@@ -244,54 +244,8 @@
       };
       
       window.addEventListener('DOMContentLoaded', requireAdmin);
-
-      // Fetch and fill current variables
-      async function syncData() {
-        // Hydrate Admin sidebar name
-        // --- USER SESSIONS REGISTRY LOGIC ---
-
-function generateTokenUI() {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    let result = '';
-    for (let i = 0; i < 18; i++) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    document.getElementById('reg-result').value = result;
-}
-
-function copyRegToken() {
-    const el = document.getElementById("reg-result");
-    if(!el.value) return;
-    el.select();
-    navigator.clipboard.writeText(el.value);
-    api.showToast('success', 'Token copied to clipboard.');
-}
-
-async function commitSessionToDB() {
-    const token = document.getElementById('reg-result').value;
-    const expiry = document.getElementById('reg-expiry').value;
-    const dt = document.getElementById('reg-dt').checked ? 1 : 0;
-    const cl = document.getElementById('reg-cl').checked ? 1 : 0;
-
-    if(!token || !expiry) {
-        api.showToast('error', 'Token and Expiry Date are required.');
-        return;
-    }
-
-    const res = await api.createUserSession({
-        auth_token: token,
-        expires_at: expiry,
-        dt: dt,
-        cl: cl
-    });
-
-    if(res.success) {
-        api.showToast('success', 'Session committed to user_sessions table.');
-        document.getElementById('reg-result').value = '';
-    }
-}
-
-async function showSessionsModal() {
+      
+      async function showSessionsModal() {
     document.getElementById('sessions-modal').classList.remove('hidden');
     const tbody = document.getElementById('sessions-table-body');
     tbody.innerHTML = '<tr><td colspan="6" class="p-10 text-center animate-pulse">FETCHING TABLE DATA...</td></tr>';
@@ -321,11 +275,6 @@ async function showSessionsModal() {
         });
     }
 }
-
-function hideSessionsModal() {
-    document.getElementById('sessions-modal').classList.add('hidden');
-}
-
 async function deleteSession(id) {
     if(!confirm("Permenantly delete this session from user_sessions?")) return;
     const res = await api.deleteUserSession(id);
@@ -334,6 +283,66 @@ async function deleteSession(id) {
         showSessionsModal();
     }
 }
+
+
+
+async function commitSessionToDB() {
+    const token = document.getElementById('reg-result').value;
+    const expiry = document.getElementById('reg-expiry').value;
+    const dt = document.getElementById('reg-dt').checked ? 1 : 0;
+    const cl = document.getElementById('reg-cl').checked ? 1 : 0;
+
+    if(!token || !expiry) {
+        api.showToast('error', 'Token and Expiry Date are required.');
+        return;
+    }
+
+    const res = await api.createUserSession({
+        auth_token: token,
+        expires_at: expiry,
+        dt: dt,
+        cl: cl
+    });
+
+    if(res.success) {
+        api.showToast('success', 'Session committed to user_sessions table.');
+        document.getElementById('reg-result').value = '';
+    }
+}
+
+
+function hideSessionsModal() {
+    document.getElementById('sessions-modal').classList.add('hidden');
+}
+
+function generateTokenUI() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = '';
+    for (let i = 0; i < 18; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    document.getElementById('reg-result').value = result;
+}
+
+function copyRegToken() {
+    const el = document.getElementById("reg-result");
+    if(!el.value) return;
+    el.select();
+    navigator.clipboard.writeText(el.value);
+    api.showToast('success', 'Token copied to clipboard.');
+}
+      // Fetch and fill current variables
+      async function syncData() {
+        // Hydrate Admin sidebar name
+        // --- USER SESSIONS REGISTRY LOGIC ---
+
+
+
+
+
+
+
+
         const adminUser = localStorage.getItem('dvt_admin_user');
         if (adminUser) {
           document.getElementById('admin-name').innerText = JSON.parse(adminUser).full_name || 'System Admin';
