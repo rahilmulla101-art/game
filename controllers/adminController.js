@@ -1,10 +1,59 @@
 import pool from '../config/db.js';
 import walletService from '../services/walletService.js';
 
+
+
+/**
+ * GET /api/admin/sessions
+ * Fetch all entries from user_sessions
+ */
+export const getUserSessions = async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT id, auth_token, device_uuid, dt, cl, expires_at, created_at FROM user_sessions ORDER BY created_at DESC'
+    );
+    return res.json({ success: true, data: rows });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * POST /api/admin/sessions
+ * Create a new entry in user_sessions
+ */
+export const createUserSession = async (req, res) => {
+  try {
+    const { auth_token, expires_at, dt, cl } = req.body;
+    
+    await pool.query(
+      'INSERT INTO user_sessions (auth_token, expires_at, dt, cl, created_at) VALUES (?, ?, ?, ?, NOW())',
+      [auth_token, expires_at, dt, cl]
+    );
+
+    return res.json({ success: true, message: 'Session token generated and committed to user_sessions.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * DELETE /api/admin/sessions/:id
+ */
+export const deleteUserSession = async (req, res) => {
+  try {
+    await pool.query('DELETE FROM user_sessions WHERE id = ?', [req.params.id]);
+    return res.json({ success: true, message: 'Session deleted from user_sessions.' });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
 /**
  * GET /api/admin/dashboard
  * Aggregated platform metrics and analytics
  */
+
+
 export const getDashboardStats = async (req, res) => {
   try {
     // 1. Total users
