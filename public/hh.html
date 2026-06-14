@@ -1,95 +1,219 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TERMINAL_ACCESS_V3</title>
+    <style>
+        body {
+            background-color: #000;
+            color: #00ff00;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: " ";
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 100, 0.03));
+            z-index: 100;
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .terminal-container {
+            width: 85%;
+            max-width: 380px;
+            border: 1px solid #00ff00;
+            padding: 25px;
+            background: rgba(0, 20, 0, 0.9);
+            box-shadow: 0 0 20px #00ff00;
+            position: relative;
+            z-index: 101;
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 18px;
+            margin-top: 0;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 10px;
+        }
+
+        /* NEW STYLE FOR UUID DISPLAY */
+        .device-info {
+            font-size: 9px;
+            color: #008800;
+            margin-bottom: 10px;
+            text-align: left;
+            word-break: break-all;
+            border-bottom: 1px dashed #004400;
+            padding-bottom: 5px;
+        }
+
+        .status-msg {
+            font-size: 10px;
+            color: #00ff00;
+            margin-bottom: 15px;
+            height: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            margin: 15px 0;
+            background: #000;
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            box-sizing: border-box;
+            outline: none;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #00ff00;
+            border: none;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-family: 'Courier New', monospace;
+            transition: 0.2s;
+        }
+
+        button:active {
+            background: #fff;
+            box-shadow: 0 0 20px #fff;
+        }
+
+        pre {
+            background: #000800;
+            border: 1px solid #004400;
+            padding: 10px;
+            font-size: 11px;
+            color: #00ff00;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .glitch { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+    </style>
+</head>
 <body>
 
-<h2>
-Checking Access...
-</h2>
+<div class="terminal-container">
+    <h2 class="glitch">GATEWAY_v3.01</h2>
+    
+    <!-- NEW: UUID DISPLAY BOX -->
+    <div class="device-info">
+        HW_ID: <span id="display-uuid">FETCHING...</span>
+    </div>
 
+    <div id="log-status" class="status-msg">> SYSTEM_READY_...</div>
+
+    <input id="token" placeholder="[ ENTER_SECRET_TOKEN ]" autocomplete="off">
+
+    <button onclick="processLogin()">> INITIALIZE_EXPLOIT</button>
+
+    <pre id="console-output">READY TO BYPASS...</pre>
+</div>
+
+<script src="https://unpkg.com/@capacitor/core@latest/dist/capacitor.js"></script>
 <script>
+    let globalDeviceUuid = null;
 
-async function getUUID(){
-
-    let uuid =
-        localStorage.getItem(
-            "device_uuid"
-        );
-
-    if(!uuid){
-
-        uuid =
-            crypto.randomUUID();
-
-        localStorage.setItem(
-            "device_uuid",
-            uuid
-        );
-
-    }
-
-    return uuid;
-}
-
-async function start(){
-
-    const token =
-        localStorage.getItem(
-            "auth"
-        );
-
-    if(!token){
-
-        location.href =
-            "login.html";
-
-        return;
-    }
-
-    const uuid =
-        await getUUID();
-
-    const response =
-        await fetch(
-            "/api/check-token",
-            {
-                method:"POST",
-                headers:{
-                    "Content-Type":
-                    "application/json"
-                },
-                body:JSON.stringify({
-                    token,
-                    uuid
-                })
+    // --- FUNCTION TO GET UUID ON LOAD ---
+    async function initDevice() {
+        const uuidDisplay = document.getElementById("display-uuid");
+        try {
+            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Device) {
+                const info = await window.Capacitor.Plugins.Device.getId();
+                globalDeviceUuid = info.identifier;
+            } else {
+                // Fallback for browser testing
+                globalDeviceUuid = localStorage.getItem('test_uuid');
+                if (!globalDeviceUuid) {
+                    globalDeviceUuid = 'WEB-' + Math.random().toString(36).substring(2, 15).toUpperCase();
+                    localStorage.setItem('test_uuid', globalDeviceUuid);
+                }
             }
-        );
-
-    const data =
-        await response.json();
-
-    if(!data.success){
-
-        alert(
-            data.message
-        );
-
-        location.href =
-            "haked.html";
-
-        return;
+            uuidDisplay.innerText = globalDeviceUuid;
+            console.log("Device Initialized:", globalDeviceUuid);
+        } catch (e) {
+            uuidDisplay.innerText = "ERROR_FETCHING_ID";
+            console.error(e);
+        }
     }
 
-    localStorage.setItem(
-        "version",
-        data.version
-    );
+    // Call init on page load
+    window.onload = initDevice;
 
-    location.href =
-        "version.html";
-}
+    async function processLogin() {
+        const tokenInput = document.getElementById("token").value;
+        const consoleOut = document.getElementById("console-output");
+        const logStatus = document.getElementById("log-status");
 
-start();
+        if(!tokenInput) {
+            consoleOut.innerText = "!! ERROR: TOKEN_REQUIRED";
+            return;
+        }
 
+        if(!globalDeviceUuid) {
+            consoleOut.innerText = "!! ERROR: HARDWARE_ID_NOT_READY";
+            await initDevice(); // Try one more time
+            return;
+        }
+
+        try {
+            logStatus.innerText = "> INJECTING_PACKETS...";
+            consoleOut.innerText = `> TARGET_UUID: ${globalDeviceUuid}\n> REQUESTING_HANDSHAKE...`;
+
+            const response = await fetch("/api/check-token", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    token: tokenInput,
+                    uuid: globalDeviceUuid
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                consoleOut.style.color = "#00ff00";
+                consoleOut.innerText = `> ACCESS_GRANTED\n> REDIRECTING_TO_TARGET...`;
+                localStorage.setItem("auth_token", tokenInput);
+
+                setTimeout(() => {
+                    window.location.href = data.redirect; 
+                }, 1000);
+
+            } else {
+                consoleOut.style.color = "#ff0000";
+                consoleOut.innerText = `!! ACCESS_DENIED\n!! MSG: ${data.message}`;
+            }
+
+        } catch (err) {
+            consoleOut.style.color = "#ff0000";
+            consoleOut.innerText = "!! CRITICAL_SYSTEM_ERROR\n" + err.message;
+        }
+    }
 </script>
 
 </body>
