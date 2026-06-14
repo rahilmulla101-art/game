@@ -1,3 +1,5 @@
+import pool from '../config/db.js'; 
+
 export const checkToken = async (req, res) => {
     // Console logs for your debugging
     console.log("checkToken request body:", req.body);
