@@ -73,6 +73,86 @@
 
     <!-- CONTENT BODY AREA -->
     <main class="flex-1 p-6 md:p-10 space-y-8 min-w-0 font-mono">
+
+      <!-- ACCESS TOKEN REGISTRY (USER SESSIONS) -->
+<div class="space-y-4 mt-10">
+  <h3 class="text-xs uppercase tracking-widest text-red-500 font-bold border-b border-gray-900 pb-2">4. User Sessions Registry</h3>
+  <div class="bg-gray-900/40 border border-gray-900 p-6 rounded-2xl space-y-6">
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- Config Area -->
+      <div class="space-y-4">
+        <div>
+          <label class="block text-[10px] text-gray-400 mb-1 uppercase font-bold">Session Expiry (Calendar)</label>
+          <input type="datetime-local" id="reg-expiry" 
+                 class="w-full bg-black border border-gray-800 rounded-lg py-2.5 px-3 text-xs text-white outline-none focus:border-red-500/40" />
+        </div>
+        
+        <div class="flex gap-6">
+          <label class="flex items-center gap-2 cursor-pointer group">
+            <input type="checkbox" id="reg-dt" class="w-4 h-4 accent-red-600 bg-black border-gray-800 rounded" />
+            <span class="text-[10px] text-gray-400 group-hover:text-white transition uppercase font-bold">Enable DT</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer group">
+            <input type="checkbox" id="reg-cl" class="w-4 h-4 accent-red-600 bg-black border-gray-800 rounded" />
+            <span class="text-[10px] text-gray-400 group-hover:text-white transition uppercase font-bold">Enable CL</span>
+          </label>
+        </div>
+
+        <button type="button" onclick="generateTokenUI()" 
+                class="w-full py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-300 text-[10px] font-bold rounded-lg uppercase tracking-widest transition cursor-pointer">
+          Generate 18-Digit Key
+        </button>
+      </div>
+
+      <!-- Result Area -->
+      <div class="flex flex-col justify-center items-center bg-black/40 border border-red-950/20 rounded-2xl p-6 space-y-4">
+         <div class="w-full text-center">
+            <label class="block text-[9px] text-gray-500 mb-1 uppercase tracking-tighter">Generated auth_token</label>
+            <div class="relative">
+              <input type="text" id="reg-result" readonly placeholder="XXXXXXXXXXXXXXXXXX"
+                     class="w-full bg-black border border-red-900/30 rounded-xl py-3 px-4 text-center text-red-500 font-mono text-sm tracking-widest outline-none" />
+              <button onclick="copyRegToken()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white cursor-pointer">📋</button>
+            </div>
+         </div>
+         <button type="button" onclick="commitSessionToDB()" class="w-full py-3 bg-red-900/20 hover:bg-red-900/40 border border-red-500/20 text-red-400 text-[10px] font-bold rounded-xl uppercase transition cursor-pointer">
+            Commit to user_sessions
+         </button>
+      </div>
+    </div>
+
+    <button type="button" onclick="showSessionsModal()" class="w-full py-3 bg-gray-950 border border-gray-800 text-gray-500 hover:text-white text-[10px] font-mono rounded-xl uppercase transition cursor-pointer">
+      View All Sessions (user_sessions)
+    </button>
+  </div>
+</div>
+
+<!-- Modal for Viewing user_sessions -->
+<div id="sessions-modal" class="fixed inset-0 bg-black/95 z-[100] hidden flex items-center justify-center p-6 backdrop-blur-md">
+  <div class="bg-gray-950 border border-red-900/20 w-full max-w-5xl max-h-[85vh] rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+    <div class="p-6 border-b border-gray-900 flex justify-between items-center">
+      <h2 class="text-sm font-bold text-white display-font uppercase tracking-widest">User Sessions Table</h2>
+      <button onclick="hideSessionsModal()" class="h-8 w-8 rounded-full bg-red-950/20 text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition cursor-pointer">✕</button>
+    </div>
+    <div class="flex-1 overflow-auto p-4">
+      <table class="w-full text-[10px] text-left font-mono">
+        <thead class="bg-gray-900/50 text-gray-500 uppercase">
+          <tr>
+            <th class="p-4">ID</th>
+            <th class="p-4">auth_token</th>
+            <th class="p-4">Flags</th>
+            <th class="p-4">device_uuid</th>
+            <th class="p-4">expires_at</th>
+            <th class="p-4">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="sessions-table-body" class="divide-y divide-gray-900">
+          <!-- Data here -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
       
       <section class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b border-gray-900">
         <div>
@@ -168,6 +248,92 @@
       // Fetch and fill current variables
       async function syncData() {
         // Hydrate Admin sidebar name
+        // --- USER SESSIONS REGISTRY LOGIC ---
+
+function generateTokenUI() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let result = '';
+    for (let i = 0; i < 18; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    document.getElementById('reg-result').value = result;
+}
+
+function copyRegToken() {
+    const el = document.getElementById("reg-result");
+    if(!el.value) return;
+    el.select();
+    navigator.clipboard.writeText(el.value);
+    api.showToast('success', 'Token copied to clipboard.');
+}
+
+async function commitSessionToDB() {
+    const token = document.getElementById('reg-result').value;
+    const expiry = document.getElementById('reg-expiry').value;
+    const dt = document.getElementById('reg-dt').checked ? 1 : 0;
+    const cl = document.getElementById('reg-cl').checked ? 1 : 0;
+
+    if(!token || !expiry) {
+        api.showToast('error', 'Token and Expiry Date are required.');
+        return;
+    }
+
+    const res = await api.createUserSession({
+        auth_token: token,
+        expires_at: expiry,
+        dt: dt,
+        cl: cl
+    });
+
+    if(res.success) {
+        api.showToast('success', 'Session committed to user_sessions table.');
+        document.getElementById('reg-result').value = '';
+    }
+}
+
+async function showSessionsModal() {
+    document.getElementById('sessions-modal').classList.remove('hidden');
+    const tbody = document.getElementById('sessions-table-body');
+    tbody.innerHTML = '<tr><td colspan="6" class="p-10 text-center animate-pulse">FETCHING TABLE DATA...</td></tr>';
+
+    const res = await api.getUserSessions();
+    if(res.success) {
+        tbody.innerHTML = '';
+        res.data.forEach(row => {
+            const isExpired = new Date(row.expires_at) < new Date();
+            tbody.innerHTML += `
+                <tr class="hover:bg-white/5 transition border-b border-gray-900/50">
+                    <td class="p-4 text-gray-600">${row.id}</td>
+                    <td class="p-4 font-bold text-red-500 tracking-widest">${row.auth_token}</td>
+                    <td class="p-4">
+                        <span class="px-2 py-0.5 rounded ${row.dt ? 'bg-green-950/40 text-green-500 border border-green-500/20' : 'text-gray-700'}">DT</span>
+                        <span class="px-2 py-0.5 rounded ${row.cl ? 'bg-blue-950/40 text-blue-500 border border-blue-500/20' : 'text-gray-700'}">CL</span>
+                    </td>
+                    <td class="p-4 text-[9px] text-gray-500 max-w-[120px] truncate">${row.device_uuid || 'NOT LINKED'}</td>
+                    <td class="p-4 ${isExpired ? 'text-red-600' : 'text-gray-400'}">
+                        ${new Date(row.expires_at).toLocaleString()}
+                    </td>
+                    <td class="p-4">
+                        <button onclick="deleteSession(${row.id})" class="text-red-500 hover:underline cursor-pointer">DELETE</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+}
+
+function hideSessionsModal() {
+    document.getElementById('sessions-modal').classList.add('hidden');
+}
+
+async function deleteSession(id) {
+    if(!confirm("Permenantly delete this session from user_sessions?")) return;
+    const res = await api.deleteUserSession(id);
+    if(res.success) {
+        api.showToast('success', 'Entry deleted.');
+        showSessionsModal();
+    }
+}
         const adminUser = localStorage.getItem('dvt_admin_user');
         if (adminUser) {
           document.getElementById('admin-name').innerText = JSON.parse(adminUser).full_name || 'System Admin';
