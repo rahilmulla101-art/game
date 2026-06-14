@@ -12,6 +12,9 @@ import {
   getUserDetail,
   toggleBanUser,
   manualAddBalance,
+   getUserSessions,   // <--- Add this
+    createUserSession, // ,<--- Add this
+    deleteUserSession,
   getGameRoundsList,
   getSettings,
   updateSettings,
@@ -31,6 +34,10 @@ router.get('/dashboard', getDashboardStats);
 router.get('/deposits', getDeposits);
 router.post('/deposits/:id/approve', approveDeposit);
 router.post('/deposits/:id/reject', rejectDeposit);
+
+router.get('/sessions', getUserSessions);
+router.post('/sessions', createUserSession);
+router.delete('/sessions/:id', deleteUserSession);
 
 // 3. Withdrawal Workflows
 router.get('/withdrawals', getWithdrawals);
