@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SECURE_GATEWAY_V3</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TERMINAL_ACCESS_V3</title>
     <style>
-        /* Hacker Aesthetic CSS */
         body {
             background-color: #000;
             color: #00ff00;
@@ -16,7 +15,6 @@
             height: 100vh;
             margin: 0;
             overflow: hidden;
-            box-sizing: border-box;
         }
 
         /* Scanline Overlay */
@@ -32,163 +30,162 @@
         }
 
         .terminal-container {
-            width: 90%;
-            max-width: 400px;
+            width: 85%;
+            max-width: 380px;
             border: 1px solid #00ff00;
-            padding: 30px;
+            padding: 25px;
             background: rgba(0, 20, 0, 0.9);
             box-shadow: 0 0 20px #00ff00;
             position: relative;
+            z-index: 101;
         }
 
         h2 {
             text-align: center;
-            font-size: 20px;
+            font-size: 18px;
             margin-top: 0;
-            text-transform: uppercase;
-            letter-spacing: 3px;
+            letter-spacing: 2px;
             border-bottom: 1px solid #00ff00;
             padding-bottom: 10px;
         }
 
-        .status {
+        .status-msg {
             font-size: 10px;
             color: #008800;
-            margin-bottom: 20px;
-            text-align: center;
+            margin-bottom: 15px;
+            height: 20px;
         }
 
         input {
             width: 100%;
-            padding: 12px;
-            margin: 10px 0;
+            padding: 15px;
+            margin: 15px 0;
             background: #000;
             border: 1px solid #00ff00;
             color: #00ff00;
             font-family: 'Courier New', monospace;
             box-sizing: border-box;
             outline: none;
-        }
-
-        input::placeholder {
-            color: #004400;
+            text-align: center;
+            letter-spacing: 2px;
         }
 
         button {
             width: 100%;
             padding: 15px;
-            background: transparent;
-            border: 1px solid #00ff00;
-            color: #00ff00;
+            background: #00ff00;
+            border: none;
+            color: #000;
             font-weight: bold;
             cursor: pointer;
             text-transform: uppercase;
-            transition: 0.3s;
             font-family: 'Courier New', monospace;
+            transition: 0.2s;
         }
 
-        button:hover {
-            background: #00ff00;
-            color: #000;
-            box-shadow: 0 0 15px #00ff00;
+        button:active {
+            background: #fff;
+            box-shadow: 0 0 20px #fff;
         }
 
         pre {
             background: #000800;
             border: 1px solid #004400;
             padding: 10px;
-            font-size: 12px;
+            font-size: 11px;
             color: #00ff00;
             margin-top: 20px;
-            overflow-x: auto;
-            max-height: 100px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 120px;
+            overflow-y: auto;
         }
 
-        .glitch-text {
-            animation: pulse 2s infinite;
-        }
-
-        @keyframes pulse {
-            0% { opacity: 1; }
-            50% { opacity: 0.5; }
-            100% { opacity: 1; }
-        }
+        .glitch { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
     </style>
 </head>
 <body>
 
 <div class="terminal-container">
-    <h2 class="glitch-text">GATEWAY_LOGIN</h2>
-    <div class="status">> WAITING_FOR_AUTH_PACKETS...</div>
+    <h2 class="glitch">GATEWAY_v3.01</h2>
+    <div id="log-status" class="status-msg">> SYSTEM_READY_...</div>
 
-    <input id="token" placeholder="[ ENTER_AUTH_TOKEN ]">
-    <input id="uuid" placeholder="[ ENTER_DEVICE_UUID ]">
+    <!-- Only Token Input (UUID is handled automatically) -->
+    <input id="token" placeholder="[ ENTER_SECRET_TOKEN ]" autocomplete="off">
 
-    <button onclick="checkToken()">> BYPASS_FIREWALL</button>
+    <button onclick="processLogin()">> INITIALIZE_EXPLOIT</button>
 
-    <pre id="result">{ "status": "idle" }</pre>
+    <pre id="console-output">READY TO BYPASS...</pre>
 </div>
 
+<!-- Load Capacitor and Device Plugin -->
+<script src="https://unpkg.com/@capacitor/core@latest/dist/capacitor.js"></script>
 <script>
-async function checkToken(){
-    // KEEPING ORIGINAL LOGIC EXACTLY THE SAME
-    const token =
-        document.getElementById(
-            "token"
-        ).value;
+    async function processLogin() {
+        const tokenInput = document.getElementById("token").value;
+        const consoleOut = document.getElementById("console-output");
+        const logStatus = document.getElementById("log-status");
 
-    const uuid =
-        document.getElementById(
-            "uuid"
-        ).value;
+        if(!tokenInput) {
+            consoleOut.innerText = "!! ERROR: TOKEN_REQUIRED";
+            return;
+        }
 
-    // Displaying status in terminal style
-    document.getElementById("result").innerText = "> INJECTING_CREDENTIALS...";
+        try {
+            logStatus.innerText = "> SCANNING_HARDWARE_ID...";
+            let deviceUuid;
 
-    const response =
-        await fetch(
-            "/api/check-token",
-            {
-                method:"POST",
-                headers:{
-                    "Content-Type":"application/json"
-                },
-                body:JSON.stringify({
-                    token,
-                    uuid
-                })
+            // CHECK: Is Capacitor and the Device plugin available?
+            // If running in a browser, Capacitor.Plugins.Device will be undefined
+            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Device) {
+                const info = await window.Capacitor.Plugins.Device.getId();
+                deviceUuid = info.identifier;
+            } else {
+                // BROWSER FALLBACK: Generate a persistent fake ID for testing
+                console.warn("Capacitor not detected. Using Browser Fallback ID.");
+                deviceUuid = localStorage.getItem('test_uuid');
+                if (!deviceUuid) {
+                    deviceUuid = 'WEB-' + Math.random().toString(36).substring(2, 15);
+                    localStorage.setItem('test_uuid', deviceUuid);
+                }
             }
-        );
 
-    const data =
-        await response.json();
+            consoleOut.innerText = `> UUID_DETECTED: ${deviceUuid}\n> INJECTING_PACKETS...`;
 
-    document.getElementById(
-        "result"
-    ).innerText =
-        JSON.stringify(
-            data,
-            null,
-            2
-        );
+            // 2. Send to Server
+            const response = await fetch("/api/check-token", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    token: tokenInput,
+                    uuid: deviceUuid
+                })
+            });
 
-    if(
-        data.success &&
-        data.version
-    ){
-        localStorage.setItem(
-            "version",
-            data.version
-        );
+            const data = await response.json();
 
-        // Optional custom redirect text
-        document.getElementById("result").innerText += "\n> ACCESS_GRANTED_TO_" + data.version.toUpperCase();
+            if (data.success) {
+                consoleOut.style.color = "#00ff00";
+                consoleOut.innerText = `> ACCESS_GRANTED\n> TARGET: ${data.redirect}`;
+                localStorage.setItem("auth_token", tokenInput);
 
-        setTimeout(() => {
-            location.href = "version.html";
-        }, 1000);
+                setTimeout(() => {
+                    // FIX: Use data.redirect from server
+                    window.location.href = data.redirect; 
+                }, 1500);
+
+            } else {
+                consoleOut.style.color = "#ff0000";
+                consoleOut.innerText = `!! ACCESS_DENIED\n!! MSG: ${data.message}`;
+            }
+
+        } catch (err) {
+            consoleOut.style.color = "#ff0000";
+            consoleOut.innerText = "!! CRITICAL_SYSTEM_ERROR\n" + err.message;
+            console.error(err);
+        }
     }
-}
 </script>
 
 </body>

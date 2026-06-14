@@ -10,6 +10,7 @@
 // api.js - Update the BASE_URL
 const BASE_URL = 'https://game-beqs.onrender.com/api';
 
+
 // Dynamic Loading Spinner Injector
 function showLoadingSpinner() {
   let spinner = document.getElementById('global-api-spinner');
@@ -219,6 +220,20 @@ const changePasswordDirect = async (oldPassword, newPassword) => {
 const changePasswordSendOtp = async () => {
   return apiCall('POST', 'auth/change-password-send-otp');
 };
+
+const getUserSessions = async () => {
+  return apiCall('GET', 'admin/sessions');
+};
+
+const createUserSession = async (data) => {
+  return apiCall('POST', 'admin/sessions', data);
+};
+
+const deleteUserSession = async (id) => {
+  return apiCall('DELETE', `admin/sessions/${id}`);
+};
+
+
 const sendChangePasswordOtp = changePasswordSendOtp; // Safety alias
 
 // Change Password - OTP Method (Removed oldPassword parameter)
@@ -434,6 +449,9 @@ window.api = {
   approveWithdrawal,
   rejectWithdrawal,
   getUsers,
+    getUserSessions,
+  createUserSession,
+  deleteUserSession,
   getUserDetail,
   banUser,
   addUserBalance,
