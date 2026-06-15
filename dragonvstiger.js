@@ -17,6 +17,7 @@ export function initDragonTiger(io, con) {
   var g_tiger_card = 0;
   var A = 20;
   var C = 47023354564;
+  tieBreakerWinner="tiger";
   
   // Game state variables for round management
   var real_small = 0;
