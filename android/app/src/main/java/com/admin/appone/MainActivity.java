@@ -1,4 +1,4 @@
-package com.gamebeqs.casino;
+package com.admin.appone;
 
 import com.getcapacitor.BridgeActivity;
 
