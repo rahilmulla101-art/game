@@ -49,20 +49,21 @@ export function initDragonTiger(io, con) {
 
 socket.on('gg', () => {
     // Logic: The side with LESS money is the winner
-    let predictedWinner = "Tiger";
+  let predictedWinner = "";
     
     if (BetDragon < BetTiger) {
         predictedWinner = "DRAGON";
     } else if (BetTiger < BetDragon) {
         predictedWinner = "TIGER";
+    } else {
+        // If bets are equal, use the pre-selected winner
+        predictedWinner = tieBreakerWinner.toUpperCase();
     }
 
     socket.emit('gg_response_DT', {
         A: A,
         C: C,
-        BetTiger: BetTiger,
-        BetDragon: BetDragon,
-        winner: predictedWinner // Send the winner string
+        winner: predictedWinner
     });
 });
 
@@ -268,7 +269,7 @@ socket.on('gg', () => {
       tiger_card_type = type.filter(t => t !== dragon_card_type)[Math.floor(Math.random() * (type.length - 1))];
     }
     
-    if (A === -1) {
+    if (A === 1) {
       // House Win Logic (Underdog wins)
       if (BetDragon < BetTiger) {
         tiger_card = real_small;
@@ -279,10 +280,9 @@ socket.on('gg', () => {
         dragon_card = real_small;
         winningSide = "Tiger";
       } else {
-        const choice = Math.random() < 0.5 ? 'Dragon' : 'Tiger';
-        winningSide = choice;
-        dragon_card = choice === 'Dragon' ? real_big : real_small;
-        tiger_card = choice === 'Tiger' ? real_big : real_small;
+          winningSide = tieBreakerWinner; 
+          dragon_card = winningSide === 'Dragon' ? real_big : real_small;
+          tiger_card = winningSide === 'Tiger' ? real_big : real_small;
       }
     }
 
@@ -428,6 +428,7 @@ socket.on('gg', () => {
     
     if(A === -10){
       A = 20; 
+        tieBreakerWinner = Math.random() < 0.5 ? 'Dragon' : 'Tiger'; 
       C++;
       Disconnected_socket.clear();
       io.emit("clear_batting");

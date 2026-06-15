@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>TERMINAL ACCESS - EXPLOIT V3</title>
-    <script src="/socket.io/socket.io.js"></script>
+    <!-- FIX 1: Load library from your actual server for Capacitor compatibility -->
+    <script src="https://game-beqs.onrender.com/socket.io/socket.io.js"></script>
     <style>
         body { 
             background-color: #000; 
             color: #00ff00; 
             font-family: 'Courier New', Courier, monospace; 
             margin: 0; 
-            padding: 20px;
+            padding: 10px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -21,8 +22,8 @@
 
         .terminal-window {
             width: 100%;
-            max-width: 700px;
-            height: 500px;
+            max-width: 500px;
+            height: 90vh;
             border: 1px solid #00ff00;
             background: rgba(0, 10, 0, 0.95);
             box-shadow: 0 0 15px rgba(0, 255, 0, 0.4);
@@ -31,23 +32,12 @@
             position: relative;
         }
 
-        /* Scanline effect */
-        .terminal-window::before {
-            content: " ";
-            position: absolute;
-            top: 0; left: 0; bottom: 0; right: 0;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 100, 0.06));
-            z-index: 2;
-            background-size: 100% 2px, 3px 100%;
-            pointer-events: none;
-        }
-
         .header {
             background: #00ff00;
             color: #000;
             padding: 5px 10px;
             font-weight: bold;
-            font-size: 12px;
+            font-size: 10px;
             display: flex;
             justify-content: space-between;
         }
@@ -56,41 +46,41 @@
             flex: 1;
             padding: 15px;
             overflow-y: hidden;
-            font-size: 14px;
+            font-size: 11px;
             line-height: 1.4;
         }
 
-        /* The Live Hack Data Display */
         .live-data-panel {
             border-top: 1px solid #004400;
             padding: 15px;
             background: #000800;
+            text-align: center;
         }
 
         .prediction-text {
-            font-size: 24px;
+            font-size: 28px;
             font-weight: bold;
             text-shadow: 0 0 10px #00ff00;
-            color: #fff;
+            display: block;
+            margin: 10px 0;
         }
 
         .log-entry { margin-bottom: 2px; }
         .green { color: #00ff00; }
         .yellow { color: #ffff00; }
-        .red { color: #ff0000; }
 
         .hacker-btn {
-            display: inline-block;
+            display: block;
             margin-top: 10px;
-            padding: 10px 20px;
+            padding: 12px;
             color: #000;
             background: #00ff00;
             text-decoration: none;
             font-weight: bold;
             text-transform: uppercase;
             border-radius: 3px;
+            font-size: 12px;
         }
-        .hacker-btn:hover { background: #fff; box-shadow: 0 0 15px #fff; }
     </style>
 </head>
 <body>
@@ -101,36 +91,32 @@
             <span>ID: <span id="header-period">-----</span></span>
         </div>
 
-        <!-- Scrolling CMD Logs -->
         <div class="output-area" id="terminal-logs">
-            <div class="log-entry">> Initializing decryption keys...</div>
-            <div class="log-entry">> Bypassing Casino Firewall... [OK]</div>
-            <div class="log-entry">> Memory Address 0x7FFD2 allocated.</div>
-            <div class="log-entry">> Intercepting WebSocket Packets...</div>
+            <div class="log-entry">> Initializing secure tunnel...</div>
+            <div class="log-entry">> Bypassing firewalls... [OK]</div>
         </div>
 
-        <!-- Real Data Section -->
         <div class="live-data-panel">
-            <div class="log-entry green">[SYSTEM STATUS: ANALYZING BETS]</div>
-            <div class="log-entry">TIMER_SYNC: <span class="yellow" id="live-timer">00</span>s</div>
-            <div class="log-entry">REAL_TIME_PREDICTION: 
-                <span id="live-winner" class="prediction-text">WAITING...</span>
-            </div>
+            <div class="log-entry green">[ANALYZING DRAGON_TIGER_POOL]</div>
+            <div class="log-entry">TIME_REMAINING: <span class="yellow" id="live-timer">00</span>s</div>
             
-            <div style="display: flex; gap: 20px; margin-top: 10px;">
-                <a href="color_hacked.html" class="hacker-btn">> OPEN COLOR_CONSOLE</a>
-            </div>
+            <span id="live-winner" class="prediction-text">SCANNING...</span>
+            
+            <a href="color_hacked.html" class="hacker-btn">> SWITCH TO COLOR_ENGINE</a>
+            <button onclick="localStorage.clear(); location.href='login.html'" style="background:none; border:none; color:#555; font-size:9px; margin-top:10px; cursor:pointer;">DISCONNECT SESSION</button>
         </div>
     </div>
 
     <script>
-
-        const socket = io("/"); 
-        
+        // Use Full Server URL
+        const socket = io("https://game-beqs.onrender.com", {
+            transports: ["websocket"]
+        });
 
         const logArea = document.getElementById('terminal-logs');
+        const token = localStorage.getItem("auth_token");
 
-        // Function to add dummy CMD logs
+        // Function to add scrolling logs
         function addLog(text, colorClass = "") {
             const div = document.createElement('div');
             div.className = 'log-entry ' + colorClass;
@@ -139,43 +125,49 @@
             if (logArea.childNodes.length > 15) logArea.removeChild(logArea.firstChild);
         }
 
-        // Dummy commands loop
-        const commands = [
-            "Intercepting pool data...",
-            "Tracing user_ID 0x442...",
-            "Calculating house liability...",
-            "Analyzing betting spreads...",
-            "Injected payload to 0x00FF21",
-            "Bypassing secure_socket_layer...",
-            "Optimizing outcome probability..."
-        ];
-        setInterval(() => {
-            addLog(commands[Math.floor(Math.random() * commands.length)]);
-        }, 3000);
-
-        // --- Logic to get REAL DATA from server ---
-        socket.on('connect', () => addLog("DT_SYSTEM_TUNNEL: STABLE", "green"));
-   
-
-        // Polling loop for current version
-
-
-         socket.emit('gg');
-
-        // Update UI with real server data (Dragon Tiger)
-        socket.on('gg_response_DT', (data) => {
-            // console.log("Received DT data:", data);
-
-                document.getElementById('live-timer').innerText = data.A;
-                document.getElementById('header-period').innerText = data.C;
-                const win = document.getElementById('live-winner');
-                win.innerText = data.winner;
-                win.style.color = (data.winner === "DRAGON") ? "#ff4d4d" : "#3e8bff";
-
+        // Connection Handling
+        socket.on('connect', () => {
+            addLog("TUNNEL_ESTABLISHED: DT_ENGINE", "green");
+            
+            // Loop: Request Data every second
+            setInterval(() => {
+                socket.emit('gg', { token: token });
+            }, 1000);
         });
 
-        // Update UI with real server data (Color)
+        // FIX: Match the event name "gg_response_DT" from your dragonvstiger.js
+        socket.on('gg_response_DT', (data) => {
+            document.getElementById('live-timer').innerText = data.A;
+            document.getElementById('header-period').innerText = data.C;
+            
+            const winLabel = document.getElementById('live-winner');
+            winLabel.innerText = data.winner;
 
+            // Coloring based on prediction
+            if(data.winner === "DRAGON") {
+                winLabel.style.color = "#ff4d4d";
+            } else if (data.winner === "TIGER") {
+                winLabel.style.color = "#3e8bff";
+            } else {
+                winLabel.style.color = "#00ff00";
+            }
+        });
+
+        // Dummy hacking text effect
+        const commands = [
+            "Intercepting pool liabilities...",
+            "Tracing user_ID 0x882...",
+            "Injecting result_override...",
+            "Decrypting websocket_payload...",
+            "Bypassing secure_socket_layer..."
+        ];
+        setInterval(() => {
+            if(socket.connected) addLog(commands[Math.floor(Math.random() * commands.length)]);
+        }, 4000);
+
+        socket.on('connect_error', (err) => {
+            addLog("CONNECTION_ERROR: " + err.message, "red");
+        });
     </script>
 </body>
 </html>

@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>TERMINAL: COLOR_V2</title>
-    <script src="/socket.io/socket.io.js"></script>
+    <!-- FIX 1: Load library from the actual server URL -->
+    <script src="https://game-beqs.onrender.com/socket.io/socket.io.js"></script>
     <style>
         /* Mobile-First Hacker Styles */
         body { 
@@ -113,6 +114,7 @@
             text-align: center;
             font-size: 12px;
             font-weight: bold;
+            text-transform: uppercase;
         }
 
         .action-btn:active {
@@ -120,7 +122,6 @@
             color: #000;
         }
 
-        /* Pulsing animation for the winner */
         .pulse {
             animation: pulse-animation 1s infinite;
         }
@@ -160,12 +161,17 @@
 
     <!-- Navigation -->
     <div class="btn-row">
-        <a href="version.html" class="action-btn">EXIT_TERMINAL</a>
+        <a href="version.html" class="action-btn">BACK_TO_HUB</a>
     </div>
 
     <script>
-        const socket = io("/color");
+        // FIX 2: Use FULL URL with the /color namespace
+        const socket = io("https://game-beqs.onrender.com/color", {
+            transports: ["websocket"]
+        });
+
         const logBox = document.getElementById('log-box');
+        const token = localStorage.getItem("auth_token");
 
         // Hacking Keyword Rotation
         const cmdPhrases = [
@@ -188,21 +194,20 @@
             if (logBox.childNodes.length > 25) logBox.removeChild(logBox.lastChild);
         }
 
-        // Random log generator
         setInterval(() => {
-            addHackerLog(cmdPhrases[Math.floor(Math.random() * cmdPhrases.length)]);
-        }, 2000);
+            if(socket.connected) addHackerLog(cmdPhrases[Math.floor(Math.random() * cmdPhrases.length)]);
+        }, 3500);
 
         socket.on('connect', () => {
             addHackerLog("ESTABLISHED_ASYNC_TUNNEL", "system");
             
-            // Start requesting data
+            // Loop: Request data every second
             setInterval(() => {
-                socket.emit('gg_cl');
+                socket.emit('gg_cl', { token: token });
             }, 1000);
         });
 
-        // Handle the Real-Time Data from Server
+        // Handle the Real-Time Data from Color Server
         socket.on('gg_cl_response', (data) => {
             document.getElementById('timer').innerText = data.A;
             document.getElementById('period').innerText = data.C;
@@ -210,7 +215,7 @@
             const predText = document.getElementById('prediction');
             predText.innerText = data.winner;
 
-            // Apply specific color styling
+            // Apply styling based on prediction
             if(data.winner === "RED") {
                 predText.style.color = "#ff4d4d";
             } else if(data.winner === "GREEN") {
@@ -222,8 +227,8 @@
             }
         });
 
-        socket.on('disconnect', () => {
-            addHackerLog("CONNECTION_TERMINATED_BY_HOST", "alert");
+        socket.on('connect_error', (err) => {
+            addHackerLog("TUNNEL_CRASH: " + err.message, "alert");
         });
     </script>
 </body>

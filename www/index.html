@@ -131,7 +131,7 @@
 
     <button onclick="processLogin()">> INITIALIZE_EXPLOIT</button>
 
-    <pre id="console-output">READY TO BYPASS...</pre>
+    <pre style="height: fit-content;" id="console-output">READY TO BYPASS...</pre>
 </div>
 
 <script src="https://unpkg.com/@capacitor/core@latest/dist/capacitor.js"></script>
@@ -184,14 +184,17 @@
             logStatus.innerText = "> INJECTING_PACKETS...";
             consoleOut.innerText = `> TARGET_UUID: ${globalDeviceUuid}\n> REQUESTING_HANDSHAKE...`;
 
-            const response = await fetch("/api/check-token", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    token: tokenInput,
-                    uuid: globalDeviceUuid
-                })
-            });
+// Change this line in your login.html
+const API_BASE_URL = "https://game-beqs.onrender.com"; // YOUR RENDER URL
+
+const response = await fetch(`${API_BASE_URL}/api/check-token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+        token: tokenInput,
+        uuid: globalDeviceUuid
+    })
+});
 
             const data = await response.json();
 
