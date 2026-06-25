@@ -7,6 +7,7 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
+import helmet from 'helmet';
 import dotenv from 'dotenv';
 import cron from 'node-cron';
 import multer from 'multer';
@@ -55,6 +56,7 @@ if (!fs.existsSync(uploadDir)) {
 }
 
 // Global Middlewares
+app.use(helmet());
 app.use(cors({
   origin: '*', // Adjust to match allowed clients/Cors in production
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
